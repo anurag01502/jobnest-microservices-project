@@ -13,6 +13,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import com.company.dto.UserProfileResponseExternalDto;
 import com.company.exception.CustomRuntimeException;
 
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import jakarta.servlet.http.HttpServletRequest;
 
 
@@ -31,6 +32,8 @@ public class UserExternalService {
         this.userRestClient = userRestClient;
     }
     
+    
+    @CircuitBreaker(name = "userService", fallbackMethod = "userFallback")
     public UserProfileResponseExternalDto getUser(String identifier) {
 
         try {
@@ -85,6 +88,11 @@ public class UserExternalService {
                     HttpStatus.INTERNAL_SERVER_ERROR
             );
         }
+    }
+    
+    public void userFallback(Throwable ex) {
+        throw new CustomRuntimeException("User service is currently "
+        		+ " unavailable! ", HttpStatus.SERVICE_UNAVAILABLE);
     }
 /*
     // POST
